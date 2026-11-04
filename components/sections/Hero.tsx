@@ -14,7 +14,7 @@ const NAME = "KIDZ THESE DAYS";
 
 // Hero background tiers:
 //   video  — desktop, motion OK: live band footage (the signature)
-//   3d     — mobile, or reduced-motion
+//   3d     — mobile, or video playback failure
 //   static — reduced-motion: a still amber wash, no animation
 type HeroMode = "video" | "3d" | "static";
 
@@ -66,28 +66,26 @@ export function Hero() {
     else mode = "video";
   }
 
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [paused, setPaused] = useState(false);
   const [videoOk, setVideoOk] = useState(false);
   // Deferred: HeroScene is only fetched when video actually fails to load
   const [videoFailed, setVideoFailed] = useState(false);
-  const failTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Start a 4-second fallback timer when in video mode.
-  // If the video hasn't started by then, switch to the 3D scene.
   useEffect(() => {
-    if (mode !== "video") return;
-    failTimerRef.current = setTimeout(() => setVideoFailed(true), 4000);
-    return () => {
-      if (failTimerRef.current) clearTimeout(failTimerRef.current);
-    };
-  }, [mode]);
+    if (mode !== "video" || videoOk || videoFailed) return;
+    const timer = setTimeout(() => setVideoFailed(true), 4000);
+    return () => clearTimeout(timer);
+  }, [mode, videoOk, videoFailed]);
 
-  // Clear the failure timer once video is confirmed playing
-  useEffect(() => {
-    if (videoOk && failTimerRef.current) {
-      clearTimeout(failTimerRef.current);
-      failTimerRef.current = null;
+  function toggleVideo() {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      void video.play().catch(() => {});
+    } else {
+      video.pause();
     }
-  }, [videoOk]);
+  }
 
   return (
     <section
@@ -111,10 +109,12 @@ export function Hero() {
                 }}
               />
             )}
-            {!videoOk && videoFailed && (
+            {videoFailed && (
               <HeroScene particleCount={particleCount} />
             )}
-            <video
+            {!videoFailed && <video
+              ref={videoRef}
+              aria-hidden="true"
               className="absolute inset-0 h-full w-full object-cover"
               style={{ opacity: videoOk ? 1 : 0, transition: "opacity 0.8s ease" }}
               autoPlay
@@ -122,7 +122,9 @@ export function Hero() {
               loop
               playsInline
               preload="metadata"
-              onCanPlay={() => setVideoOk(true)}
+              onPlaying={() => { setVideoOk(true); setPaused(false); }}
+              onPause={() => setPaused(true)}
+              onLoadStart={() => setVideoOk(false)}
               onError={() => setVideoFailed(true)}
             >
               <source
@@ -130,7 +132,7 @@ export function Hero() {
                 type="video/mp4"
                 onError={() => setVideoFailed(true)}
               />
-            </video>
+            </video>}
           </>
         )}
 
@@ -247,7 +249,7 @@ export function Hero() {
           </motion.div>
 
           <motion.div
-            className="mt-12 flex gap-6 font-mono text-xs uppercase tracking-widest text-gray-dim"
+            className="mt-12 flex flex-wrap items-center gap-6 font-mono text-xs uppercase tracking-widest text-gray-dim"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.8, duration: 0.6 }}
@@ -260,6 +262,15 @@ export function Hero() {
             >
               Instagram
             </a>
+            {mode === "video" && videoOk && !videoFailed && (
+              <button
+                type="button"
+                onClick={toggleVideo}
+                className="rounded-full border border-white/40 bg-black/70 px-4 py-2 text-sm text-white"
+              >
+                {paused ? "Resume background video" : "Pause background video"}
+              </button>
+            )}
           </motion.div>
         </div>
       </div>

@@ -11,8 +11,10 @@ type SubmitStatus = "idle" | "sending" | "sent" | "error";
 
 const directLinks = [
   { icon: "📸", label: "Instagram", value: "@kidzthesedaysofficial", url: "https://instagram.com/kidzthesedaysofficial" },
-  { icon: "✉️", label: "Email", value: "contact@ktd.ph", url: "mailto:contact@ktd.ph" },
 ];
+
+const formId = process.env.NEXT_PUBLIC_FORMSPREE_ID?.trim() ?? "";
+const hasContactForm = /^[a-z0-9]+$/i.test(formId);
 
 export function Contact() {
   const [inquiry, setInquiry] = useState<InquiryType>("Booking");
@@ -21,16 +23,12 @@ export function Contact() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const id = process.env.NEXT_PUBLIC_FORMSPREE_ID;
-    if (!id) {
-      setStatus("error");
-      return;
-    }
+    if (!hasContactForm || status === "sending") return;
     const data = new FormData(form);
     data.set("inquiry_type", inquiry);
     setStatus("sending");
     try {
-      const res = await fetch(`https://formspree.io/f/${id}`, {
+      const res = await fetch(`https://formspree.io/f/${formId}`, {
         method: "POST",
         body: data,
         headers: { Accept: "application/json" },
@@ -61,8 +59,11 @@ export function Contact() {
         <div className="mt-14 grid gap-14 md:grid-cols-2">
           {/* Left — form */}
           <Reveal delay={120}>
-            {status === "sent" ? (
-              <div className="flex h-full flex-col items-center justify-center gap-4 rounded-2xl border border-amber/30 bg-[var(--amber-faint)] p-10 text-center">
+            <a href="mailto:contact@ktd.ph" className="mb-6 inline-block font-sans text-amber underline">
+              Email us at contact@ktd.ph
+            </a>
+            {hasContactForm && (status === "sent" ? (
+              <div role="status" className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-amber/30 bg-[var(--amber-faint)] p-10 text-center">
                 <span className="text-4xl">✓</span>
                 <p className="font-display text-2xl text-white">Message Sent.</p>
                 <p className="font-serif text-sm text-gray">We&apos;ll get back to you soon.</p>
@@ -80,6 +81,7 @@ export function Contact() {
                         key={type}
                         type="button"
                         onClick={() => setInquiry(type)}
+                        aria-pressed={inquiry === type}
                         className={`rounded-full border px-4 py-1.5 font-sans text-sm transition-all ${
                           inquiry === type
                             ? "border-amber bg-amber/10 text-amber"
@@ -133,7 +135,7 @@ export function Contact() {
                   </p>
                 )}
               </form>
-            )}
+            ))}
           </Reveal>
 
           {/* Right — direct links + EPK */}

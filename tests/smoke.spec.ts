@@ -1,9 +1,21 @@
 import { test, expect } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.route("https://open.spotify.com/**", (route) =>
+    route.fulfill({ json: {}, headers: { "access-control-allow-origin": "*" } })
+  );
+});
+
 test.describe("smoke", () => {
   test("page renders with title", async ({ page }) => {
     await page.goto("/");
     await expect(page).toHaveTitle(/KIDZ THESE DAYS/);
+  });
+
+  test("Open Graph image responds with a PNG", async ({ request }) => {
+    const image = await request.get("/opengraph-image");
+    expect(image.ok()).toBe(true);
+    expect(image.headers()["content-type"]).toContain("image/png");
   });
 
   test("all sections present", async ({ page }) => {
@@ -29,13 +41,20 @@ test.describe("smoke", () => {
     expect(errors).toEqual([]);
   });
 
-  test("contact form fields exist", async ({ page }) => {
+  test("contact and newsletter match the configured integrations", async ({ page }) => {
     await page.goto("/");
     const contact = page.locator("#contact");
-    await expect(contact.locator("input[name='name']")).toBeAttached();
-    await expect(contact.locator("input[name='email']")).toBeAttached();
-    await expect(contact.locator("textarea[name='message']")).toBeAttached();
-    await expect(contact.locator("button[type='submit']")).toBeAttached();
+    await expect(contact.getByRole("link", { name: "Email us at contact@ktd.ph" })).toBeAttached();
+    await expect(contact.locator("form")).toHaveCount(process.env.NEXT_PUBLIC_FORMSPREE_ID ? 1 : 0);
+
+    const newsletter = page.locator("#social form");
+    const newsletterUrl = process.env.NEXT_PUBLIC_MAILCHIMP_URL;
+    if (newsletterUrl) {
+      await expect(newsletter).toHaveAttribute("action", newsletterUrl);
+      await expect(newsletter.getByLabel("Email address")).toBeAttached();
+    } else {
+      await expect(newsletter).toHaveCount(0);
+    }
   });
 
   test("no dead hash links", async ({ page }) => {
@@ -44,19 +63,78 @@ test.describe("smoke", () => {
     expect(deadLinks).toBe(0);
   });
 
-  test("desktop hero defers 3D chunk", async ({ page }) => {
+  test("desktop video plays and can pause without activating the 3D fallback", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const threeRequests: string[] = [];
-    page.on("request", (req) => {
-      if (/three|HeroScene/i.test(req.url())) threeRequests.push(req.url());
-    });
     await page.goto("/");
-    await page.waitForTimeout(3000);
-    // Two valid states:
-    //   - Video plays: no 3D chunk loaded (the deferred optimization)
-    //   - Video fails/headless: 3D fallback correctly loads after the timeout
-    // Both are correct; this test verifies the page doesn't crash in either case.
-    const heroSection = page.locator("#top");
-    await expect(heroSection).toBeAttached();
+    const hero = page.locator("#top");
+    const video = hero.locator("video");
+    const pause = hero.getByRole("button", { name: "Pause background video" });
+    await expect(pause).toBeVisible();
+    await pause.click();
+    await expect(video).toHaveJSProperty("paused", true);
+    await expect(hero.locator("canvas")).toHaveCount(0);
+    await hero.getByRole("button", { name: "Resume background video" }).click();
+    await expect(video).toHaveJSProperty("paused", false);
+    await expect(hero.locator("canvas")).toHaveCount(0);
+  });
+
+  test("failed desktop video activates the 3D fallback", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.route("**/video/hero.mp4", (route) => route.abort());
+    await page.goto("/");
+    await expect(page.locator("#top canvas")).toBeAttached();
+    await expect(page.locator("#top video")).toHaveCount(0);
+  });
+
+  test("reduced motion keeps the hero still", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const hero = page.locator("#top");
+    await expect(hero.locator("h1")).toBeVisible();
+    await expect(hero.locator("video, canvas")).toHaveCount(0);
+  });
+
+  test("featured media links to the official lyric visualizer", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("#media").getByRole("link", { name: "Watch on YouTube" }))
+      .toHaveAttribute("href", "https://www.youtube.com/watch?v=twPEYmPocOU");
+  });
+
+  test("music stays usable at a narrow viewport", async ({ page }) => {
+    await page.route("https://open.spotify.com/embed/**", (route) => route.abort());
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const music = page.locator("#music");
+    await music.getByRole("button", { name: "Go to album 3" }).click();
+    await expect(music.getByRole("link", { name: "Open in Spotify" })).toHaveAttribute("href", /^https:\/\/open\.spotify\.com\/track\//);
+  });
+
+  test("Spotify artwork retries after a failed lookup", async ({ page }) => {
+    const trackUrl = "https://open.spotify.com/track/1fTBUhfsev679jNoMEXkuf";
+    const coverUrl = "https://open.spotify.com/test-cover.svg";
+    let attempts = 0;
+    await page.route((url) => url.pathname === "/oembed" && url.searchParams.get("url") === trackUrl, (route) => {
+      attempts += 1;
+      return route.fulfill({
+        status: attempts === 1 ? 503 : 200,
+        json: { thumbnail_url: coverUrl },
+        headers: { "access-control-allow-origin": "*" },
+      });
+    });
+    await page.route(coverUrl, (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"/>',
+        headers: { "access-control-allow-origin": "*" },
+      })
+    );
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const release = page.getByRole("button", { name: "Select Huli Na Ba" });
+    await expect.poll(() => attempts).toBe(1);
+    await expect(release.locator("img")).toHaveCount(0);
+    await page.getByRole("button", { name: "Go to album 1" }).click();
+    await expect(release.locator("img")).toHaveAttribute("src", coverUrl);
   });
 });

@@ -22,7 +22,21 @@ const platforms: Platform[] = [
   { icon: "x", name: "X (Twitter)", handle: "@ktdmusic_ph", desc: "Quick updates and behind-the-scenes chatter.", url: "https://twitter.com/ktdmusic_ph", cta: "Follow" },
 ];
 
+function getNewsletterUrl() {
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_MAILCHIMP_URL ?? "");
+    if (url.protocol === "https:" && /(^|\.)list-manage\.com$/.test(url.hostname)
+      && url.pathname === "/subscribe/post" && url.searchParams.get("u") && url.searchParams.get("id")) {
+      return url.href;
+    }
+  } catch {
+    // The newsletter is optional.
+  }
+  return null;
+}
+
 export function Social() {
+  const newsletterUrl = getNewsletterUrl();
   return (
     <section id="social" className="bg-black py-28 px-6 md:px-10">
       <div className="mx-auto max-w-7xl">
@@ -72,46 +86,49 @@ export function Social() {
           ))}
         </div>
 
-        {/* Newsletter block */}
-        <Reveal delay={200}>
-          <div className="relative mt-16 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--navy-soft)] p-10 md:p-14">
-            {/* Amber corner glow */}
-            <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-amber/10 blur-[80px]" />
-            <div className="relative max-w-xl">
-              <p className="font-mono text-[11px] uppercase tracking-widest text-amber/60">
-                Inner Circle
-              </p>
-              <h3 className="mt-3 font-display text-4xl tracking-wide text-white">
-                Be the First to Know.
-              </h3>
-              <p className="mt-3 font-serif text-sm leading-relaxed text-gray">
-                New music. Merch drops. Show dates. No algorithm in the way —
-                straight to your inbox.
-              </p>
-              {/* Mailchimp placeholder — replace action URL with real Mailchimp embed URL */}
-              <form
-                action={process.env.NEXT_PUBLIC_MAILCHIMP_URL ?? "#"}
-                method="post"
-                target="_blank"
-                className="mt-6 flex flex-col gap-3 sm:flex-row"
-              >
-                <input
-                  type="email"
-                  name="EMAIL"
-                  required
-                  placeholder="your@email.com"
-                  className="flex-1 rounded-full border border-[var(--border)] bg-[var(--navy-mid)] px-5 py-3 font-sans text-sm text-white placeholder-gray-dim outline-none focus:border-amber/50"
-                />
-                <button
-                  type="submit"
-                  className="shrink-0 rounded-full bg-amber px-6 py-3 font-sans text-sm font-medium text-black transition-colors hover:bg-amber-glow"
+        {newsletterUrl && (
+          <Reveal delay={200}>
+            <div className="relative mt-16 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--navy-soft)] p-10 md:p-14">
+              {/* Amber corner glow */}
+              <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-amber/10 blur-[80px]" />
+              <div className="relative max-w-xl">
+                <p className="font-mono text-[11px] uppercase tracking-widest text-amber/60">
+                  Inner Circle
+                </p>
+                <h3 className="mt-3 font-display text-4xl tracking-wide text-white">
+                  Be the First to Know.
+                </h3>
+                <p className="mt-3 font-serif text-sm leading-relaxed text-gray">
+                  New music. Merch drops. Show dates. No algorithm in the way —
+                  straight to your inbox.
+                </p>
+                <label htmlFor="newsletter-email" className="mt-6 block text-sm text-white">Email address</label>
+                <form
+                  action={newsletterUrl}
+                  method="post"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 flex flex-col gap-3 sm:flex-row"
                 >
-                  Join the Inner Circle
-                </button>
-              </form>
+                  <input
+                    id="newsletter-email"
+                    type="email"
+                    name="EMAIL"
+                    required
+                    placeholder="your@email.com"
+                    className="flex-1 rounded-full border border-[var(--border)] bg-[var(--navy-mid)] px-5 py-3 font-sans text-sm text-white placeholder-gray-dim outline-none focus:border-amber/50"
+                  />
+                  <button
+                    type="submit"
+                    className="shrink-0 rounded-full bg-amber px-6 py-3 font-sans text-sm font-medium text-black transition-colors hover:bg-amber-glow"
+                  >
+                    Join the Inner Circle
+                  </button>
+                </form>
+              </div>
             </div>
-          </div>
-        </Reveal>
+          </Reveal>
+        )}
       </div>
     </section>
   );

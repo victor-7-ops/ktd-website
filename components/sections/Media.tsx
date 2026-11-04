@@ -88,15 +88,19 @@ export function Media() {
           </div>
         </Reveal>
 
-        {/* YouTube embed slot */}
         <Reveal delay={200}>
           <div className="mt-8 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--navy-mid)]">
             <div className="flex aspect-video w-full items-center justify-center">
-              {/* Replace the div below with an <iframe> when the real video ID is known */}
               <div className="flex flex-col items-center gap-3 text-center">
-                <span className="text-4xl">▶</span>
-                <span className="font-display text-xl text-white">&ldquo;Huli Na Ba&rdquo; — Lyric Video</span>
-                <span className="font-mono text-xs text-gray-dim">YouTube embed · add video ID to Media.tsx</span>
+                <span className="font-display text-xl text-white">&ldquo;Huli Na Ba&rdquo; — Official Lyric Visualizer</span>
+                <a
+                  href="https://www.youtube.com/watch?v=twPEYmPocOU"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-amber px-5 py-2 text-sm text-amber hover:bg-amber hover:text-black"
+                >
+                  Watch on YouTube
+                </a>
               </div>
             </div>
           </div>

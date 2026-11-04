@@ -9,6 +9,11 @@ function fetchOEmbed(trackUrl: string): Promise<{ thumbnail_url?: string } | nul
       fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(trackUrl)}`)
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null)
+        .then((data) => {
+          if (typeof data?.thumbnail_url === "string" && data.thumbnail_url) return data;
+          oembedCache.delete(trackUrl);
+          return null;
+        })
     );
   }
   return oembedCache.get(trackUrl)!;

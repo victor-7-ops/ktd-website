@@ -1,0 +1,29 @@
+name: Site checks
+on: [push, pull_request]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - integrations: disabled
+            formspree: ""
+            mailchimp: ""
+          - integrations: enabled
+            formspree: testform
+            mailchimp: https://example.list-manage.com/subscribe/post?u=example&id=example
+    env:
+      NEXT_PUBLIC_FORMSPREE_ID: ${{ matrix.formspree }}
+      NEXT_PUBLIC_MAILCHIMP_URL: ${{ matrix.mailchimp }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm test

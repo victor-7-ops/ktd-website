@@ -83,15 +83,32 @@ test("merch section renders items", async ({ page }) => {
 });
 
 // TC-CONTACT-002
-test("contact form client validation — empty submit blocked", async ({ page }) => {
+test("contact form validates fields and handles provider error and success", async ({ page }) => {
+  test.skip(!process.env.NEXT_PUBLIC_FORMSPREE_ID, "Configured build only");
+  let requests = 0;
+  await page.route("https://formspree.io/f/**", (route) => {
+    requests += 1;
+    return route.fulfill({
+      status: requests === 1 ? 500 : 200,
+      json: {},
+      headers: { "access-control-allow-origin": "*" },
+    });
+  });
   await page.goto("/");
-  await page.locator("#contact button[type='submit']").click();
-  // Native validation prevents submit — no network request
-  const requests: string[] = [];
-  page.on("request", (r) => requests.push(r.url()));
-  await page.waitForTimeout(500);
-  const formspreeRequests = requests.filter((u) => u.includes("formspree"));
-  expect(formspreeRequests).toHaveLength(0);
+  const contact = page.locator("#contact");
+  const submit = contact.getByRole("button", { name: "Send Message" });
+  await submit.click();
+  await expect(contact.locator("form:invalid")).toBeAttached();
+  expect(requests).toBe(0);
+
+  await contact.getByLabel("Name").fill("Example Visitor");
+  await contact.getByLabel("Email", { exact: true }).fill("visitor@example.com");
+  await contact.getByLabel("Message").fill("Testing the booking form.");
+  await submit.click();
+  await expect(contact.getByRole("alert")).toContainText("try again");
+  await submit.click();
+  await expect(contact.getByRole("status")).toContainText("Message Sent.");
+  expect(requests).toBe(2);
 });
 
 // TC-A11Y-001
@@ -151,7 +168,7 @@ test("external links have noopener", async ({ page }) => {
 });
 
 // TC-PERF-001
-test("page load under 5s (dev)", async ({ page }) => {
+test("page load under 5s", async ({ page }) => {
   await page.goto("/");
   const timing = await page.evaluate(() => ({
     load: performance.timing.loadEventEnd - performance.timing.navigationStart,

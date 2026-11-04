@@ -29,7 +29,11 @@ export function AlbumCarousel({ onActiveChange }: AlbumCarouselProps = {}) {
     onActiveChange?.(current.accent); // fallback while real color loads
     if (!current.spotify) return;
     let cancelled = false;
-    getSpotifyAccentColor(current.spotify).then((color) => {
+    const trackUrl = current.spotify;
+    getSpotifyThumbnail(trackUrl).then((url) => {
+      if (!cancelled && url) setCovers((prev) => ({ ...prev, [trackUrl]: url }));
+    });
+    getSpotifyAccentColor(trackUrl).then((color) => {
       if (!cancelled && color) onActiveChange?.(color);
     });
     return () => { cancelled = true; };
@@ -57,7 +61,7 @@ export function AlbumCarousel({ onActiveChange }: AlbumCarouselProps = {}) {
       <div
         className="relative mx-auto flex h-72 items-center justify-center md:h-80"
         style={{ perspective: "1200px" }}
-        onKeyDown={(e) => { if (e.key === "ArrowLeft") prev(); if (e.key === "ArrowRight") next(); }}
+        onKeyDown={(e) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; e.preventDefault(); if (e.key === "ArrowLeft") prev(); else next(); }}
         tabIndex={0}
         role="region"
         aria-label="Album carousel — use left and right arrow keys to browse"
@@ -119,6 +123,11 @@ export function AlbumCarousel({ onActiveChange }: AlbumCarouselProps = {}) {
           </span>
           <span className="font-mono text-[10px] text-gray-dim">{album.year}{album.duration ? ` · ${album.duration}` : ""}</span>
         </div>
+        {album.spotify && (
+          <a href={album.spotify} target="_blank" rel="noopener noreferrer" className="text-sm text-amber underline">
+            Open in Spotify
+          </a>
+        )}
         {spotifyEmbedSrc ? (
           <iframe
             key={spotifyEmbedSrc}
@@ -139,19 +148,21 @@ export function AlbumCarousel({ onActiveChange }: AlbumCarouselProps = {}) {
       </div>
 
       {/* Arrow controls */}
-      <div className="mt-6 flex items-center justify-center gap-6">
+      <div className="mt-6 flex items-center justify-center gap-2 sm:gap-6">
         <button onClick={prev} aria-label="Previous album" className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] text-gray transition-colors hover:border-amber hover:text-amber">
           ←
         </button>
-        <div className="flex gap-2">
+        <div className="flex">
           {discography.map((_, i) => (
             <button
               key={i}
               onClick={() => setActive(i)}
               aria-label={`Go to album ${i + 1}`}
               aria-current={i === active ? "true" : undefined}
-              className={`h-1.5 rounded-full transition-all ${i === active ? "w-6 bg-amber" : "w-1.5 bg-gray-dim"}`}
-            />
+              className="grid h-8 w-8 place-items-center rounded-full"
+            >
+              <span aria-hidden="true" className={`h-1.5 rounded-full transition-all ${i === active ? "w-6 bg-amber" : "w-1.5 bg-gray-dim"}`} />
+            </button>
           ))}
         </div>
         <button onClick={next} aria-label="Next album" className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] text-gray transition-colors hover:border-amber hover:text-amber">

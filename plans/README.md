@@ -16,6 +16,7 @@ your row when done.
 | 005 | Accessibility batch: mobile menu, carousel, cursor | P2 | M | 002 (soft — Social.tsx overlap) | DONE |
 | 006 | Playwright smoke-test baseline | P2 | M | — | DONE |
 | 007 | Defer Three.js chunk on desktop video hero | P3 | M | 006 (hard) | DONE |
+| 008 | [Production audit follow-up](008-production-audit-follow-up.md) | P1 | M | 006, 007 | IN PROGRESS |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
