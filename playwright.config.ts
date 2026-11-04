@@ -1,12 +1,14 @@
 import { defineConfig } from "@playwright/test";
 
+const port = 3100;
+const baseURL = `http://localhost:${port}`;
+
 export default defineConfig({
   testDir: "./tests",
-  use: { baseURL: "http://localhost:3000" },
+  use: { baseURL },
   webServer: {
-    command: process.env.CI ? "npm run start" : "npm run dev",
-    url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
+    command: `npm run ${process.env.CI ? "start" : "dev"} -- --port ${port}`,
+    url: baseURL,
     timeout: 120_000,
   },
 });

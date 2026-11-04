@@ -1,6 +1,6 @@
 # 008 Production audit follow-up
 
-Status: TODO. Scope: November 4, 2026 audit findings. Work from the current master baseline and preserve unrelated local changes. Read the installed Next.js guides before changing framework code. Before finishing each PR-sized implementation, ask Victor to run the standalone thermo-nuclear-code-quality-review skill himself.
+Status: Implemented and verified locally. Deployment checks are pending. Scope: November 4, 2026 audit findings. Work from the current master baseline and preserve unrelated local changes. Read the installed Next.js guides before changing framework code. Before finishing each PR-sized implementation, ask Victor to run the standalone thermo-nuclear-code-quality-review skill himself.
 
 ## 1. Patch dependencies and establish a runnable baseline
 
@@ -31,4 +31,6 @@ Status: TODO. Scope: November 4, 2026 audit findings. Work from the current mast
 
 Start with 1. Steps 2 and 3 can proceed independently once the baseline is runnable. Finish 4 with the combined release checks. Keep steps independently revertible. For a functional regression, revert its scoped change or restore a previously verified patched deployment. Keep the Mailchimp and Formspree settings separate from rollback of code.
 
-Outstanding evidence: production integration configuration, official lyric-video URL, real-device behavior, and production build results. The existing generated package-lock.json measured 7,603 lines at audit time.
+Local verification: production dependency audit reported zero vulnerabilities. Lint and patched production builds passed. With mock integration settings, 26 Playwright tests passed on the first run and the remaining console test passed after stubbing the Vercel-only analytics endpoint. The unconfigured build passed its integration and Open Graph smoke checks. The official lyric visualizer is linked from Viva Records' verified YouTube channel.
+
+Outstanding evidence: hosted CI, live integration configuration and delivery, and real-device behavior. The generated package-lock.json is 7,490 lines.

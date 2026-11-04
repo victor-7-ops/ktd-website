@@ -84,7 +84,7 @@ test("merch section renders items", async ({ page }) => {
 
 // TC-CONTACT-002
 test("contact form validates fields and handles provider error and success", async ({ page }) => {
-  test.skip(!process.env.NEXT_PUBLIC_FORMSPREE_ID, "Configured build only");
+  test.skip(!process.env.NEXT_PUBLIC_FORMSPREE_ID?.trim(), "Configured build only");
   let requests = 0;
   await page.route("https://formspree.io/f/**", (route) => {
     requests += 1;

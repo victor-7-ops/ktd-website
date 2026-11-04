@@ -1,6 +1,9 @@
 import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/_vercel/insights/script.js", (route) =>
+    route.fulfill({ contentType: "application/javascript", body: "" })
+  );
   await page.route("https://open.spotify.com/**", (route) =>
     route.fulfill({ json: {}, headers: { "access-control-allow-origin": "*" } })
   );
@@ -33,7 +36,7 @@ test.describe("smoke", () => {
   test("no console errors on load", async ({ page }) => {
     const errors: string[] = [];
     page.on("console", (msg) => {
-      if (msg.type() === "error") errors.push(msg.text());
+      if (msg.type() === "error") errors.push(`${msg.text()} ${msg.location().url}`.trim());
     });
     await page.goto("/");
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -45,10 +48,10 @@ test.describe("smoke", () => {
     await page.goto("/");
     const contact = page.locator("#contact");
     await expect(contact.getByRole("link", { name: "Email us at contact@ktd.ph" })).toBeAttached();
-    await expect(contact.locator("form")).toHaveCount(process.env.NEXT_PUBLIC_FORMSPREE_ID ? 1 : 0);
+    await expect(contact.locator("form")).toHaveCount(process.env.NEXT_PUBLIC_FORMSPREE_ID?.trim() ? 1 : 0);
 
     const newsletter = page.locator("#social form");
-    const newsletterUrl = process.env.NEXT_PUBLIC_MAILCHIMP_URL;
+    const newsletterUrl = process.env.NEXT_PUBLIC_MAILCHIMP_URL?.trim();
     if (newsletterUrl) {
       await expect(newsletter).toHaveAttribute("action", newsletterUrl);
       await expect(newsletter.getByLabel("Email address")).toBeAttached();
