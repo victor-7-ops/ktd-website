@@ -52,9 +52,9 @@ export function Hero() {
 
   // Deliberately gated behind a client-only effect (not derived directly from
   // useMediaQuery) so the <video> tag is absent from the server-rendered HTML.
-  // If it rendered during SSR, the browser could fire its native `canplay`
-  // event before React attaches the onCanPlay handler during hydration —
-  // videoOk would then never flip true, and the hero would wrongly fall back
+  // If it rendered during SSR, the browser could fire its native `playing`
+  // event before React attaches its handler during hydration —
+  // playback would stay unconfirmed, and the hero would wrongly fall back
   // to the 3D scene after the 4s timer even though the video plays fine.
   const [mounted, setMounted] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional one-time post-hydration flag; see comment above.
@@ -66,27 +66,6 @@ export function Hero() {
     else mode = "video";
   }
 
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [paused, setPaused] = useState(false);
-  const [videoOk, setVideoOk] = useState(false);
-  // Deferred: HeroScene is only fetched when video actually fails to load
-  const [videoFailed, setVideoFailed] = useState(false);
-  useEffect(() => {
-    if (mode !== "video" || videoOk || videoFailed) return;
-    const timer = setTimeout(() => setVideoFailed(true), 4000);
-    return () => clearTimeout(timer);
-  }, [mode, videoOk, videoFailed]);
-
-  function toggleVideo() {
-    const video = videoRef.current;
-    if (!video) return;
-    if (video.paused) {
-      void video.play().catch(() => {});
-    } else {
-      video.pause();
-    }
-  }
-
   return (
     <section
       id="top"
@@ -96,45 +75,7 @@ export function Hero() {
       <div className="relative flex flex-1 items-center overflow-hidden rounded-[28px] border border-[var(--border)] bg-[#0B0D12]">
       {/* Background tier: live video / 3D scene / static wash */}
       <div className="absolute inset-0">
-        {/* Video — always mounted when mode=video */}
-        {mode === "video" && (
-          <>
-            {/* CSS placeholder shown until video plays; 3D scene loaded only on failure */}
-            {!videoOk && !videoFailed && (
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    "radial-gradient(ellipse at 70% 40%, rgba(232,168,56,0.18), transparent 55%)",
-                }}
-              />
-            )}
-            {videoFailed && (
-              <HeroScene particleCount={particleCount} />
-            )}
-            {!videoFailed && <video
-              ref={videoRef}
-              aria-hidden="true"
-              className="absolute inset-0 h-full w-full object-cover"
-              style={{ opacity: videoOk ? 1 : 0, transition: "opacity 0.8s ease" }}
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              onPlaying={() => { setVideoOk(true); setPaused(false); }}
-              onPause={() => setPaused(true)}
-              onLoadStart={() => setVideoOk(false)}
-              onError={() => setVideoFailed(true)}
-            >
-              <source
-                src="/video/hero.mp4"
-                type="video/mp4"
-                onError={() => setVideoFailed(true)}
-              />
-            </video>}
-          </>
-        )}
+        {mode === "video" && <HeroVideo />}
 
         {mode === "3d" && <HeroScene particleCount={particleCount} />}
 
@@ -262,15 +203,6 @@ export function Hero() {
             >
               Instagram
             </a>
-            {mode === "video" && videoOk && !videoFailed && (
-              <button
-                type="button"
-                onClick={toggleVideo}
-                className="rounded-full border border-white/40 bg-black/70 px-4 py-2 text-sm text-white"
-              >
-                {paused ? "Resume background video" : "Pause background video"}
-              </button>
-            )}
           </motion.div>
         </div>
       </div>
@@ -294,5 +226,65 @@ export function Hero() {
       </motion.div>
       </div>
     </section>
+  );
+}
+
+function HeroVideo() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [status, setStatus] = useState<"loading" | "playing" | "paused" | "failed">("loading");
+  useEffect(() => {
+    if (status !== "loading") return;
+    const timer = setTimeout(() => setStatus("failed"), 4000);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  function toggleVideo() {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      void video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }
+
+  return (
+    <>
+      {status === "loading" && (
+        <div
+          className="absolute inset-0"
+          style={{ background: "radial-gradient(ellipse at 70% 40%, rgba(232,168,56,0.18), transparent 55%)" }}
+        />
+      )}
+      {status === "failed" ? (
+        <HeroScene particleCount={700} />
+      ) : (
+        <video
+          ref={videoRef}
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover"
+          style={{ opacity: status === "loading" ? 0 : 1, transition: "opacity 0.8s ease" }}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          onPlaying={() => setStatus("playing")}
+          onPause={() => setStatus("paused")}
+          onError={() => setStatus("failed")}
+        >
+          <source src="/video/hero.mp4" type="video/mp4" onError={() => setStatus("failed")} />
+        </video>
+      )}
+      {(status === "playing" || status === "paused") && (
+        <button
+          type="button"
+          onClick={toggleVideo}
+          className="absolute bottom-8 left-8 z-20 rounded-full border border-white/40 bg-black/70 px-4 py-2 text-sm text-white"
+        >
+          {status === "paused" ? "Resume background video" : "Pause background video"}
+        </button>
+      )}
+    </>
   );
 }

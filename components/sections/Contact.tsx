@@ -14,7 +14,8 @@ const directLinks = [
 ];
 
 const formId = process.env.NEXT_PUBLIC_FORMSPREE_ID?.trim() ?? "";
-const hasContactForm = /^[a-z0-9]+$/i.test(formId);
+const formAction = /^[a-z0-9]+$/i.test(formId) ? `https://formspree.io/f/${formId}` : null;
+const bookingEmail = "kidzthesedaysofficial.ph@gmail.com";
 
 export function Contact() {
   const [inquiry, setInquiry] = useState<InquiryType>("Booking");
@@ -22,13 +23,11 @@ export function Contact() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    if (!hasContactForm || status === "sending") return;
-    const data = new FormData(form);
-    data.set("inquiry_type", inquiry);
+    if (!formAction || status === "sending") return;
+    const data = new FormData(e.currentTarget);
     setStatus("sending");
     try {
-      const res = await fetch(`https://formspree.io/f/${formId}`, {
+      const res = await fetch(formAction, {
         method: "POST",
         body: data,
         headers: { Accept: "application/json" },
@@ -59,17 +58,18 @@ export function Contact() {
         <div className="mt-14 grid gap-14 md:grid-cols-2">
           {/* Left — form */}
           <Reveal delay={120}>
-            <a href="mailto:contact@ktd.ph" className="mb-6 inline-block font-sans text-amber underline">
-              Email us at contact@ktd.ph
+            <a href={`mailto:${bookingEmail}`} className="mb-6 inline-block font-sans text-amber underline">
+              Email us at {bookingEmail}
             </a>
-            {hasContactForm && (status === "sent" ? (
+            {formAction && (status === "sent" ? (
               <div role="status" className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-amber/30 bg-[var(--amber-faint)] p-10 text-center">
                 <span className="text-4xl">✓</span>
                 <p className="font-display text-2xl text-white">Message Sent.</p>
                 <p className="font-serif text-sm text-gray">We&apos;ll get back to you soon.</p>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+              <form action={formAction} method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
+                <input type="hidden" name="inquiry_type" value={inquiry} />
                 {/* Inquiry type pills */}
                 <div>
                   <label className="mb-2 block font-mono text-[10px] uppercase tracking-widest text-amber/60">
@@ -130,7 +130,7 @@ export function Contact() {
                 {status === "error" && (
                   <p role="alert" className="font-sans text-sm text-amber">
                     Couldn&apos;t send your message. Email us directly at{" "}
-                    <a href="mailto:contact@ktd.ph" className="underline">contact@ktd.ph</a>{" "}
+                    <a href={`mailto:${bookingEmail}`} className="underline">{bookingEmail}</a>{" "}
                     or try again.
                   </p>
                 )}

@@ -5,7 +5,7 @@ test("nav links scroll to sections", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   // Only desktop nav links (ul > li > a), skip logo (#top has no section to check)
-  const navLinks = page.locator("nav ul a[href^='#']");
+  const navLinks = page.locator("header nav ul a[href^='#']");
   const count = await navLinks.count();
   for (let i = 0; i < count; i++) {
     const href = await navLinks.nth(i).getAttribute("href");
@@ -109,6 +109,35 @@ test("contact form validates fields and handles provider error and success", asy
   await submit.click();
   await expect(contact.getByRole("status")).toContainText("Message Sent.");
   expect(requests).toBe(2);
+});
+
+test.describe("native booking submission", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("posts booking details to Formspree without JavaScript", async ({ page }) => {
+    test.skip(!process.env.NEXT_PUBLIC_FORMSPREE_ID?.trim(), "Configured build only");
+    await page.route("https://formspree.io/f/**", (route) =>
+      route.fulfill({ contentType: "text/plain", body: "Received" })
+    );
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const contact = page.locator("#contact");
+    await contact.getByLabel("Name").fill("Example Visitor");
+    await contact.getByLabel("Email", { exact: true }).fill("visitor@example.com");
+    await contact.getByLabel("Message").fill("Testing the booking form.");
+    const [request] = await Promise.all([
+      page.waitForRequest("https://formspree.io/f/**"),
+      contact.getByRole("button", { name: "Send Message" }).click(),
+    ]);
+    expect(request.method()).toBe("POST");
+    expect(new URL(request.url()).search).toBe("");
+    expect(Object.fromEntries(new URLSearchParams(request.postData() ?? ""))).toEqual({
+      inquiry_type: "Booking",
+      name: "Example Visitor",
+      email: "visitor@example.com",
+      message: "Testing the booking form.",
+    });
+  });
 });
 
 // TC-A11Y-001

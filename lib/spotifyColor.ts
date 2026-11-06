@@ -1,30 +1,20 @@
 const cache = new Map<string, string>();
-const thumbCache = new Map<string, string>();
-const oembedCache = new Map<string, Promise<{ thumbnail_url?: string } | null>>();
+const thumbnailRequests = new Map<string, Promise<string | null>>();
 
-function fetchOEmbed(trackUrl: string): Promise<{ thumbnail_url?: string } | null> {
-  if (!oembedCache.has(trackUrl)) {
-    oembedCache.set(
-      trackUrl,
-      fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(trackUrl)}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null)
-        .then((data) => {
-          if (typeof data?.thumbnail_url === "string" && data.thumbnail_url) return data;
-          oembedCache.delete(trackUrl);
-          return null;
-        })
-    );
+export function getSpotifyThumbnail(trackUrl: string): Promise<string | null> {
+  let request = thumbnailRequests.get(trackUrl);
+  if (!request) {
+    request = fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(trackUrl)}`)
+      .then((response) => response.ok ? response.json() : null)
+      .catch(() => null)
+      .then((data) => {
+        if (typeof data?.thumbnail_url === "string" && data.thumbnail_url) return data.thumbnail_url;
+        thumbnailRequests.delete(trackUrl);
+        return null;
+      });
+    thumbnailRequests.set(trackUrl, request);
   }
-  return oembedCache.get(trackUrl)!;
-}
-
-export async function getSpotifyThumbnail(trackUrl: string): Promise<string | null> {
-  if (thumbCache.has(trackUrl)) return thumbCache.get(trackUrl)!;
-  const data = await fetchOEmbed(trackUrl);
-  const thumb = data?.thumbnail_url ?? null;
-  if (thumb) thumbCache.set(trackUrl, thumb);
-  return thumb;
+  return request;
 }
 
 async function extractAverageColor(imageUrl: string): Promise<string | null> {

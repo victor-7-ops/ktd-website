@@ -31,6 +31,10 @@ Status: Implemented and verified locally. Deployment checks are pending. Scope: 
 
 Start with 1. Steps 2 and 3 can proceed independently once the baseline is runnable. Finish 4 with the combined release checks. Keep steps independently revertible. For a functional regression, revert its scoped change or restore a previously verified patched deployment. Keep the Mailchimp and Formspree settings separate from rollback of code.
 
-Local verification: production dependency audit reported zero vulnerabilities. Lint and patched production builds passed. With mock integration settings, 26 Playwright tests passed on the first run and the remaining console test passed after stubbing the Vercel-only analytics endpoint. The unconfigured build passed its integration and Open Graph smoke checks. The official lyric visualizer is linked from Viva Records' verified YouTube channel.
+Local verification on November 6, 2026: lint, TypeScript, and production builds passed. The configured production build passed all 30 Playwright tests. The unconfigured build passed 28 tests and skipped the two submission checks. Both mobile and reduced-motion transitions recover from a failed desktop video. Spotify artwork uses one shared thumbnail request cache and retries failed lookups.
 
-Outstanding evidence: hosted CI, live integration configuration and delivery, and real-device behavior. The generated package-lock.json is 7,490 lines.
+The native booking form posts directly to Formspree before hydration. Its email fallback is kidzthesedaysofficial.ph@gmail.com. Endpoint https://formspree.io/f/xdeejrlg is configured in the ignored local environment. A single labelled live test returned HTTP 200, and Victor confirmed receipt in Gmail. A build with the real endpoint passed all three contact checks using intercepted test submissions.
+
+Deployment remains pending. Set NEXT_PUBLIC_FORMSPREE_ID=xdeejrlg in the deployment environment and rebuild. The connected Vercel account has access to a different team, while this project belongs to victor-7-ops-projects. The deployed public site still serves the earlier version.
+
+Outstanding evidence: hosted CI, deployment of these commits, and real-device behavior. The generated package-lock.json is 7,490 lines.

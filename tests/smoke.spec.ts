@@ -47,7 +47,7 @@ test.describe("smoke", () => {
   test("contact and newsletter match the configured integrations", async ({ page }) => {
     await page.goto("/");
     const contact = page.locator("#contact");
-    await expect(contact.getByRole("link", { name: "Email us at contact@ktd.ph" })).toBeAttached();
+    await expect(contact.getByRole("link", { name: "Email us at kidzthesedaysofficial.ph@gmail.com" })).toBeAttached();
     await expect(contact.locator("form")).toHaveCount(process.env.NEXT_PUBLIC_FORMSPREE_ID?.trim() ? 1 : 0);
 
     const newsletter = page.locator("#social form");
@@ -88,6 +88,27 @@ test.describe("smoke", () => {
     await expect(page.locator("#top canvas")).toBeAttached();
     await expect(page.locator("#top video")).toHaveCount(0);
   });
+
+  for (const transition of ["mobile", "reduced motion"]) {
+    test(`desktop video retries after failure and a ${transition} transition`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.route("**/video/hero.mp4", (route) => route.abort());
+      await page.goto("/");
+      await expect(page.locator("#top canvas")).toBeAttached();
+      await page.unroute("**/video/hero.mp4");
+      if (transition === "mobile") {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await expect(page.locator("#top video")).toHaveCount(0);
+        await page.setViewportSize({ width: 1440, height: 900 });
+      } else {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await expect(page.locator("#top canvas")).toHaveCount(0);
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+      }
+      await expect(page.getByRole("button", { name: "Pause background video" })).toBeVisible();
+      await expect(page.locator("#top canvas")).toHaveCount(0);
+    });
+  }
 
   test("reduced motion keeps the hero still", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
